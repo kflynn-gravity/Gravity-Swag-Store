@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gravity Swag Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @font-face {
+            font-family: 'Proxima Nova';
+            src: url('fonts/ProximaNova-Regular.woff2') format('woff2'),
+                 url('fonts/ProximaNova-Regular.woff') format('woff');
+            font-weight: normal;
+            font-style: normal;
+        }
+        body {
+            font-family: 'Proxima Nova', sans-serif;
+            background-color: #f7fafc;
+        }
+        .container { max-width: 1200px; }
+        .cart-container {
+            position: sticky;
+            top: 2rem;
+            max-height: calc(100vh - 4rem);
+            overflow-y: auto; 
+        }
+        .gravity-blue { background-color: #0047a0; }
+        .gravity-blue-hover:hover { background-color: #003d8a; }
+        .gravity-green-text { color: #16a34a; }
+
+        /* Slider Styles */
+        .image-slider { position: relative; width: 100%; height: 250px; background: #eee; overflow: hidden; }
+        .slider-img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        .slider-img.active { display: block; }
+        .nav-arrow { 
+            position: absolute; top: 50%; transform: translateY(-50%);
+            background: rgba(255,255,255,0.8); color: #333; padding: 8px 12px; 
+            cursor: pointer; font-weight: bold; user-select: none; border-radius: 4px;
+            transition: background 0.2s; z-index: 10;
+        }
+        .nav-arrow:hover { background: white; }
+        .arrow-left { left: 10px; }
+        .arrow-right { right: 10px; }
+        
+        details summary::-webkit-details-marker { display: none; }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div id="password-screen" class="fixed inset-0 bg-gray-100 flex items-center justify-center z-50 p-4 overflow-y-auto">
+        <div class="bg-white p-8 rounded-lg shadow-xl max-w-2xl w-full my-auto">
+            <div class="text-center mb-6">
+                <img src="images/download.png" alt="Gravity Logo" class="h-12 w-12 mx-auto mb-4">
+                <h2 class="text-3xl font-bold text-gray-900">Gravity Swag Store</h2>
+            </div>
+
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-6 mb-6 text-sm text-gray-700 space-y-3">
+                <p class="font-semibold text-blue-800 text-base">About the Store</p>
+                <p>Our goal is to provide high-quality Gravity gear at the best possible value. Our pricing is all-inclusive—covering the base cost plus shipping.</p>
+                
+                <div class="bg-yellow-100 border border-yellow-200 p-3 rounded-md text-yellow-800 font-medium">
+                    ✨ Use code <strong>GRAVITY10</strong> at checkout for $10 off your order!
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 mt-2">
+                    <ul class="list-disc ml-5 space-y-1">
+                        <li><strong>All sales are final.</strong></li>
+                        <li>Items are subject to availability.</li>
+                        <li>Shipping takes 3–5 business days.</li>
+                    </ul>
+                    <ul class="list-disc ml-5 space-y-1">
+                        <li>Payment links sent by Accounting.</li>
+                        <li>Orders ship once payment is received.</li>
+                        <li>Reach out to <strong>TA</strong> for support.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="max-w-xs mx-auto text-center">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Enter Password to Shop</label>
+                <input type="password" id="password-input" class="w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none mb-4" placeholder="Password">
+                <button id="password-submit-btn" class="w-full gravity-blue text-white font-semibold py-2 rounded-md hover:gravity-blue-hover">Enter Store</button>
+                <div id="password-error" class="mt-2 text-red-500 text-sm hidden font-semibold">Incorrect password. Please try again.</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmationPage" class="fixed inset-0 bg-gray-50 flex items-center justify-center p-6 z-50 hidden">
+        <div class="bg-white p-8 rounded-lg shadow-2xl max-w-xl text-center">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Order Submitted!</h1>
+            <p class="text-gray-600">Check your email for a payment link from Accounting soon. Redirecting in <span id="countdown">5</span> seconds...</p>
+        </div>
+    </div>
+
+    <!-- GRAVITYBUCKS MODAL (HIDDEN FOR LATER ROLLOUT) -->
+    <div id="giftBucksModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 relative">
+            <button type="button" id="closeGiftBucksModal" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="bg-green-100 text-green-700 font-bold px-2.5 py-0.5 rounded-full text-xs">SWAG GIFT</span>
+                <h2 class="text-xl font-bold text-gray-900">Send GravityBucks</h2>
+            </div>
+            <p class="text-xs text-gray-500 mb-4">Add GravityBucks to your cart for a teammate. Accounting will include it on your payment link and issue their swag credit!</p>
+
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Amount</label>
+                    <select id="bucksAmountSelect" class="w-full border rounded px-3 py-2 bg-white">
+                        <option value="5">$5 GravityBucks</option>
+                        <option value="10" selected>$10 GravityBucks</option>
+                        <option value="15">$15 GravityBucks</option>
+                        <option value="20">$20 GravityBucks</option>
+                        <option value="25">$25 GravityBucks</option>
+                        <option value="50">$50 GravityBucks</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Recipient Name & Email</label>
+                    <input type="text" id="bucksRecipientInput" class="w-full border rounded px-3 py-2" placeholder="e.g., Jane Doe (jane@gravitypayments.com)">
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Shoutout Note (Optional)</label>
+                    <input type="text" id="bucksNoteInput" class="w-full border rounded px-3 py-2" placeholder="Thanks for all your help this week!">
+                </div>
+
+                <div id="bucksModalError" class="text-red-600 text-xs font-semibold hidden">Please enter who you are sending these GravityBucks to.</div>
+
+                <button type="button" id="confirmAddBucksBtn" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-md transition mt-2">
+                    Add GravityBucks to Cart
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainContent" class="hidden">
+        <header class="bg-white shadow-sm sticky top-0 z-40">
+            <div class="container mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+                <div class="text-2xl font-bold text-gray-900 flex items-center space-x-2">
+                    <img src="images/download.png" alt="Logo" class="h-8 w-8">
+                    <span>Gravity Swag Store</span>
+                </div>
+                <!-- Hidden until GravityBucks launch -->
+                <button type="button" id="openGiftBucksModal" class="hidden bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-md shadow-sm transition">
+                    + Gift GravityBucks
+                </button>
+            </div>
+        </header>
+
+        <main class="container mx-auto px-6 py-12 flex flex-col lg:flex-row gap-8">
+            <div class="flex-1">
+                <!-- GRAVITYBUCKS FEATURED BANNER (HIDDEN FOR LATER ROLLOUT) -->
+                <div id="gravityBucksBanner" class="hidden bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-xl p-5 mb-8 flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase">New</span>
+                        <h3 class="text-lg font-bold text-gray-900 mt-1">Send GravityBucks to a Teammate</h3>
+                        <p class="text-xs text-gray-600">Want to thank a coworker? Add GravityBucks to your cart, tell us who they're for, and Accounting will send them swag credit once paid.</p>
+                    </div>
+                    <button type="button" id="bannerGiftBucksBtn" class="shrink-0 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition">
+                        + Add GravityBucks
+                    </button>
+                </div>
+
+                <h2 class="text-2xl font-bold mb-6 border-b pb-2">Main Collection</h2>
+                <div id="swagList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12"></div>
+
+                <div class="bg-gray-100 p-6 rounded-xl mb-6">
+                    <h2 class="text-2xl font-bold">Add-on Items</h2>
+                    <p class="text-sm text-gray-600">These items can only be purchased when accompanied by at least one "Main Collection" item (Shirt, Sweatshirt, Large Notebook, Bottle, or Mug).</p>
+                </div>
+                <div id="addonList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+
+            <aside class="w-full lg:w-1/3">
+                <form id="orderForm" class="bg-white p-6 rounded-lg shadow-lg cart-container">
+                    <h2 class="text-2xl font-bold mb-4">Your Cart</h2>
+                    <div id="cartItems" class="space-y-3 mb-4 border-b pb-4 text-sm"></div>
+                    
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm">
+                            <span>Subtotal:</span>
+                            <span id="subtotalPrice">$0.00</span>
+                        </div>
+                        
+                        <div class="flex gap-2 py-2">
+                            <input type="text" id="promoCode" class="flex-1 border rounded px-3 py-1 text-sm uppercase" placeholder="Promo Code">
+                            <button type="button" id="applyPromo" class="bg-gray-200 px-3 py-1 rounded text-sm font-semibold hover:bg-gray-300">Apply</button>
+                        </div>
+
+                        <div id="discountDisplay" class="hidden justify-between text-sm font-bold text-red-600">
+                            <span>Discount:</span>
+                            <span id="discountAmount">-$0.00</span>
+                        </div>
+
+                        <div class="flex justify-between text-xl font-bold border-t pt-2">
+                            <span>Total:</span>
+                            <div id="totalPrice" class="gravity-green-text">$0.00</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 space-y-4">
+                        <input type="text" id="userName" required class="w-full border rounded px-3 py-2" placeholder="Full Name">
+                        <input type="email" id="userEmail" required class="w-full border rounded px-3 py-2" placeholder="Email">
+                        <textarea id="shippingAddress" required class="w-full border rounded px-3 py-2" placeholder="Shipping Address"></textarea>
+                        
+                        <div class="pt-2">
+                            <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Feedback & Requests</label>
+                            <textarea id="userRecommendations" class="w-full border rounded px-3 py-2 text-sm" rows="3" placeholder="Are we missing sizes? Is there a product you'd like to see? Let us know!"></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="mt-6 w-full text-white font-semibold py-3 rounded gravity-blue hover:gravity-blue-hover">Submit Order</button>
+                    <div id="messageBox" class="mt-4 p-3 rounded hidden"></div>
+                </form>
+            </aside>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Flip to true when you are ready to unhide GravityBucks
+            const ENABLE_GRAVITY_BUCKS = false;
+
+            if (ENABLE_GRAVITY_BUCKS) {
+                document.getElementById('openGiftBucksModal').classList.remove('hidden');
+                const banner = document.getElementById('gravityBucksBanner');
+                banner.classList.remove('hidden');
+                banner.classList.add('flex');
+            }
+
+            const inventory = [
+                { id: '1', name: 'Gravity T-Shirt', price: 17.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/gravity-tshirt-new-front.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/gravity-tshirt-new-back.png'], description: 'Standard T-Shirt', fullDescription: 'A premium cotton-blend shirt with a tagless design for ultimate comfort. Features the classic Gravity logo on the front and a vibrant Boise, Idaho skyline graphic on the back.', sizes: ['S', 'M', 'L', 'XL', '2XL', '3XL'] },
+                { id: '2', name: 'Gravity T-Shirt (New Hire)', price: 20.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/gravity-tshirt-new-front.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/gravity-tshirt-new-back.png'], description: 'New Hire Edition', fullDescription: 'Special edition shirt for our newest team members. Same great quality.', sizes: ['S', 'M', 'L', 'XL', '2XL', '3XL'] },
+                { id: '3', name: 'Gravity Sweatshirt - Men', price: 40.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/mens-sweatshirt-front.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/mens-sweatshirt-back.png'], description: 'Men\'s cut', fullDescription: 'Heavyweight fleece-lined sweatshirt designed for warmth and durability.', sizes: ['S', 'M', 'L', 'XL', '2XL'] },
+                { id: '4', name: 'Gravity Sweatshirt - Women', price: 40.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/womens-sweatshirt-front.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/womens-sweatshirt-back.png'], description: 'Women\'s cut', fullDescription: 'Tailored fleece-lined sweatshirt with a soft feel and modern fit.', sizes: ['S', 'M', 'L', 'XL', '2XL'] },
+                { id: '5', name: 'Gravity Hi-liter', price: 2.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/hiliter-front.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/hiliter-detail.png'], description: 'Office essential', fullDescription: 'Chisel tip highlighter.. Smear-resistant ink.', isAddon: true },
+                { id: '6', name: 'Gravity Notebook', price: 25.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/padfolio-front.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/padfolio-inside.png'], description: 'Large notebook', fullDescription: 'A sleek, black faux-leather padfolio featuring an embossed Gravity Payments logo.' },
+                { id: '7', name: 'Gravity Pens', price: 0.50, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/pens-front.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/pens-detail.png'], description: 'Ballpoint pen', fullDescription: 'Smooth writing ballpoint pen.', isAddon: true },
+                { id: '8', name: 'Gravity Waterbottle', price: 25.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/steel-bottle-front.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/steel-bottle-detail.png'], description: '32oz Steel Bottle', fullDescription: 'Double-walled vacuum insulated stainless steel. Keeps drinks cold for 24 hours.' },
+                { id: '9', name: 'Gravity Blue Notebook', price: 9.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Notebook-front.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Notebook-inside.png'], description: 'Blue lined Notebook', fullDescription: 'Lined pages for all your meeting notes.', isAddon: true },
+                { id: '10', name: 'Gravity Sticky Notes', price: 3.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/sticky-notes-front.png'], description: 'Quick reminders', fullDescription: 'Standard 3x3 sticky notes in Gravity colors.', isAddon: true },
+                { id: '11', name: 'Gravity Ceramic Cup', price: 25.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/cup-front.png'], description: 'Gravity Elemental Mug', fullDescription: 'Elemental Artisan Insulated Tumbler, Triple Wall Coffee Travel Mug, Reusable Stainless Steel Coffee Tumbler with Ceramic Lid, Thermal Coffee Cups for Hot (6 Hrs) & Cold (18 Hrs), 12oz - White Marble.' },
+                { id: '12', name: 'Gravity water bottle (blue)', price: 20.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Water bottle (blue).jpeg'], description: '', fullDescription: '' },
+                { id: '13', name: 'Gravity coffee mug', price: 15.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity coffee mug.jpeg'], description: '', fullDescription: '' },
+                { id: '14', name: 'Gravity Vest', price: 40.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity vest (AI).jpg'], description: '', fullDescription: '', sizes: ['Small', 'Medium', 'Large', '3XL'] },
+                { id: '15', name: 'Gravity Long Sleeve T-Shirt', price: 25.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments long sleeve T-Shirt (woman) AI gen.png'], description: '', fullDescription: '', sizes: ["Men's Small", "Women's Small", "Women's Medium", "Women's Large", "Women's XL", "Women's XXL"] },
+                { id: '16', name: 'Gravity coffee cup', price: 12.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Coffee Cup.jpeg'], description: '', fullDescription: '' },
+                { id: '17', name: 'Gravity pajama bottoms', price: 20.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity pajama bottoms (female model) AI generated.png'], description: '', fullDescription: '', sizes: ['Small', 'Medium', 'Large', 'XL', '2XL'] },
+                { id: '18', name: 'Gravity Payments T-Shirt (Sit. Stay. Pay.)', price: 20.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments T-Shirt front (Sit. Stay. Pay.) AI generated.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments T-Shirt Sit. Stay. Pay.(back).png'], description: '', fullDescription: '', sizes: ['Small', 'Medium', 'Large'] },
+                { id: '19', name: 'Gravity Payments workout shirt', price: 15.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments athletic t-shirt (front) AI generated.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments athletic t-shirt back AI generated.png'], description: '', fullDescription: '', sizes: ['Small', 'Medium', 'Large', 'XL', '2XL'] },
+                { id: '20', name: 'Gravity Payments athletic cut workout shirt', price: 15.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments athletic cut t-shirt (front) female AI generated.png', 'https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments athletic cut T-Shirt (back) AI female generated.png'], description: '', fullDescription: '', sizes: ["Women's Medium", "Women's Large", "Women's XL", "Women's 2XL"] },
+                { id: '21', name: 'Gravity utility tool', price: 2.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments utility tool.png'], description: '', fullDescription: '', isAddon: true },
+                { id: '22', name: 'Gravity Jacket', price: 70.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Jacket (female AI generated).png'], description: 'Discounted jacket', fullDescription: 'Special promotional pricing on this premium Gravity jacket tier.', sizes: ["Women's Medium", "Women's Large", "Women's XL", "Women's XXL", "Men's 3XL"] },
+                { id: '23', name: 'Gravity Payments journal (dark blue)', price: 10.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments Journal (Blue).jpg'], description: '', fullDescription: '' },
+                { id: '24', name: 'Gravity Payments journal (grey)', price: 10.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Journal (grey).jpg'], description: '', fullDescription: '' },
+                { id: '25', name: 'Gravity Payment Portal koosie', price: 1.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments Portal koosie AI generated.png'], description: '', fullDescription: '', isAddon: true },
+                { id: '26', name: 'Gravity Gives Tank top', price: 15.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Gives tank top male model.jpg'], description: '', fullDescription: '', sizes: ['XS', 'Small', 'Medium', 'Large', 'XL'] },
+                { id: '27', name: 'Gravity Gives T-Shirt', price: 15.00, images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Gives T-Shirt female model.png'], description: '', fullDescription: '', sizes: ['Small', 'Medium', 'Large', 'XL', 'Kids Small', 'Kids Large', 'Kids XL'] },
+
+                // --- NEW NOVEMBER 2026 ITEMS ---
+                {
+                    id: '28',
+                    name: 'Gravity Pens',
+                    price: 1.90,
+                    isAddon: true,
+                    images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Pens.jpeg'],
+                    description: 'Navy retractable click pen',
+                    fullDescription: 'Simple and effective. This navy retractable click pen comes with clip and trim accents, featuring a crisp white Gravity logo imprinted horizontally along the barrel.'
+                },
+                {
+                    id: '29',
+                    name: 'Gravity Baseball Hat',
+                    price: 20.00,
+                    images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments baseball hat.jpg'],
+                    description: 'Navy classic baseball cap',
+                    fullDescription: 'Classic navy baseball cap with a curved brim and structured crown, featuring the white Gravity logo printed on the front center panel.'
+                },
+                {
+                    id: '30',
+                    name: 'Gravity Baseball Hat (embroidered)',
+                    price: 30.00,
+                    images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity embriodered baseball hat.jpg'],
+                    description: 'Navy embroidered baseball cap',
+                    fullDescription: 'Classic navy baseball cap with a curved brim, featuring a 2-color stitched Gravity logo centered on the front panel for a textured, durable finish.'
+                },
+                {
+                    id: '31',
+                    name: 'Spill Proof Mugs',
+                    price: 25.00,
+                    images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payments covered cup.jpeg'],
+                    description: 'Matte navy travel mug',
+                    fullDescription: 'This 16.9 oz tumbler is built for reliable temperature control and everyday use. Made from durable double wall stainless steel with vacuum insulation, it keeps beverages hot or cold for hours. It features a push-on lid with a matching sliding closure for easy, spill-resistant sipping, and a durable powder coated finish for a stylish, secure grip.'
+                },
+                {
+                    id: '32',
+                    name: 'Gravity Payments Notebook',
+                    price: 17.00,
+                    images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity Payment notebook.jpeg'],
+                    description: 'Midnight blue wire-bound journal',
+                    fullDescription: 'The perfect blend of good looks and functionality. This 5.25" x 7.125" midnight blue front and back covers with a custom die-cut window revealing the full-color Gravity Payments logo on the first-page, white wire binding, and 100 lined filler sheets.'
+                },
+                {
+                    id: '33',
+                    name: 'Gravity Payments Hoodie (Black)',
+                    price: 64.00,
+                    images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity payments black hoodie (female).jpg'],
+                    description: 'Black pullover hoodie',
+                    fullDescription: 'Slip into this very comfortable hoodie! Organic and recycled fabrics blend beautifully, offering cozy warmth with refined details that stand out from the crowd. This hoodie features the Gravity icon on the front left chest and a vertical Gravity Payments logo on the right sleeve.'
+                },
+                {
+                    id: '34',
+                    name: 'Gravity Hoodies',
+                    price: 39.00,
+                    images: ['https://raw.githubusercontent.com/kflynn-gravity/Gravity-Swag-Store/main/images/Gravity hoodie light.jpg'],
+                    description: 'Dark full-zip hoodie',
+                    fullDescription: 'You\'ll love this versatile zippered light weather jacket. Perfect for that in between temperature when you want a little extra layer. Full-zip deep navy blue hooded jacket featuring a Gravity logo printed on the front left chest.'
+                }
+            ];
+
+            const addonIds = ['5', '7', '9', '10', '21', '25', '28'];
+            let cart = {}; 
+            let bucksGifts = [];
+            let discountValue = 0;
+            const googleFormUrl = 'https://docs.google.com/forms/d/e/1FAIpQLSc5jB0nhVWjpjHoViUiEJqX7BBheodhDNge6Pzb12yhTrnG3Q/formResponse';
+            const ACCESS_PASSWORD = 'GravitySwag123';
+
+            const swagList = document.getElementById('swagList');
+            const addonList = document.getElementById('addonList');
+            const cartItemsContainer = document.getElementById('cartItems');
+            const subtotalPriceElement = document.getElementById('subtotalPrice');
+            const totalPriceElement = document.getElementById('totalPrice');
+            const orderForm = document.getElementById('orderForm');
+
+            // --- GIFT GRAVITYBUCKS MODAL HANDLERS (ACTIVE WHEN ENABLED) ---
+            const giftBucksModal = document.getElementById('giftBucksModal');
+            const openModal = () => {
+                document.getElementById('bucksModalError').classList.add('hidden');
+                giftBucksModal.classList.remove('hidden');
+            };
+            document.getElementById('openGiftBucksModal').addEventListener('click', openModal);
+            document.getElementById('bannerGiftBucksBtn').addEventListener('click', openModal);
+            document.getElementById('closeGiftBucksModal').addEventListener('click', () => {
+                giftBucksModal.classList.add('hidden');
+            });
+
+            document.getElementById('confirmAddBucksBtn').addEventListener('click', () => {
+                const amount = parseFloat(document.getElementById('bucksAmountSelect').value);
+                const recipient = document.getElementById('bucksRecipientInput').value.trim();
+                const note = document.getElementById('bucksNoteInput').value.trim();
+                const errEl = document.getElementById('bucksModalError');
+
+                if (!recipient) {
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                bucksGifts.push({
+                    id: Date.now(),
+                    amount,
+                    recipient,
+                    note
+                });
+
+                document.getElementById('bucksRecipientInput').value = '';
+                document.getElementById('bucksNoteInput').value = '';
+                giftBucksModal.classList.add('hidden');
+                updateCart();
+            });
+
+            window.removeBucksGift = function(giftId) {
+                bucksGifts = bucksGifts.filter(g => g.id !== giftId);
+                updateCart();
+            };
+
+            window.changeImg = function(itemId, dir) {
+                const card = document.getElementById(`card-${itemId}`);
+                const imgs = card.querySelectorAll('.slider-img');
+                let activeIdx = Array.from(imgs).findIndex(img => img.classList.contains('active'));
+                imgs[activeIdx].classList.remove('active');
+                activeIdx = (activeIdx + dir + imgs.length) % imgs.length;
+                imgs[activeIdx].classList.add('active');
+            };
+
+            function renderSwagList() {
+                swagList.innerHTML = '';
+                addonList.innerHTML = '';
+                
+                inventory.forEach(item => {
+                    const card = document.createElement('div');
+                    card.id = `card-${item.id}`;
+                    card.className = 'bg-white rounded-lg shadow overflow-hidden flex flex-col relative';
+                    
+                    const imagesHTML = item.images.map((img, i) => 
+                        `<img src="${encodeURI(img)}" class="slider-img ${i === 0 ? 'active' : ''}">`
+                    ).join('');
+
+                    const priceDisplay = item.comingSoon
+                        ? `<span class="font-semibold text-gray-400 text-sm">Price TBD</span>`
+                        : `<span class="font-bold gravity-green-text">$${item.price.toFixed(2)}</span>`;
+
+                    const actionControls = item.comingSoon
+                        ? `<span class="bg-gray-100 text-gray-500 text-xs font-semibold px-2.5 py-1 rounded border border-gray-200">Coming Soon</span>`
+                        : `<div class="flex items-center gap-2">
+                               <button data-id="${item.id}" class="rem-btn bg-gray-200 px-2 rounded">-</button>
+                               <span id="qty-${item.id}" class="w-4 text-center font-bold">0</span>
+                               <button data-id="${item.id}" class="add-btn gravity-blue text-white px-2 rounded">+</button>
+                           </div>`;
+
+                    card.innerHTML = `
+                        <div class="image-slider">
+                            ${item.isAddon ? `<div class="absolute top-2 left-2 z-20 bg-orange-500 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm">ADD-ON ONLY</div>` : ''}
+                            ${item.comingSoon ? `<div class="absolute top-2 right-2 z-20 bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm">NEW / TBD</div>` : ''}
+                            ${imagesHTML}
+                            ${item.images.length > 1 ? `
+                                <div class="nav-arrow arrow-left" onclick="changeImg('${item.id}', -1)">&#10094;</div>
+                                <div class="nav-arrow arrow-right" onclick="changeImg('${item.id}', 1)">&#10095;</div>
+                            ` : ''}
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col">
+                            <h3 class="font-bold text-lg">${item.name}</h3>
+                            <p class="text-sm text-gray-500 mb-2">${item.description}</p>
+                            <details class="mb-4 text-xs">
+                                <summary class="text-blue-600 cursor-pointer font-semibold uppercase">Product Details +</summary>
+                                <p class="mt-2 text-gray-600">${item.fullDescription}</p>
+                            </details>
+                            <div class="mt-auto">
+                                ${item.sizes ? `<select id="size-${item.id}" class="w-full border rounded mb-3 p-1 text-sm">
+                                    ${item.sizes.map(s => `<option value="${s}">${s}</option>`).join('')}
+                                </select>` : ''}
+                                <div class="flex justify-between items-center">
+                                    ${priceDisplay}
+                                    ${actionControls}
+                                </div>
+                            </div>
+                        </div>`;
+
+                    if (item.isAddon) {
+                        addonList.appendChild(card);
+                    } else {
+                        swagList.appendChild(card);
+                    }
+                });
+            }
+
+            function updateCart() {
+                cartItemsContainer.innerHTML = '';
+                let swagSubtotal = 0;
+                let bucksSubtotal = 0;
+                let empty = true;
+
+                for (const key in cart) {
+                    if (cart[key] > 0) {
+                        empty = false;
+                        const [id, size] = key.split('_');
+                        const item = inventory.find(i => i.id === id);
+                        swagSubtotal += item.price * cart[key];
+                        const div = document.createElement('div');
+                        div.className = 'flex justify-between';
+                        div.innerHTML = `<span>${item.name} ${size ? '('+size+')' : ''} x${cart[key]}</span><span>$${(item.price * cart[key]).toFixed(2)}</span>`;
+                        cartItemsContainer.appendChild(div);
+                    }
+                }
+
+                bucksGifts.forEach(gift => {
+                    empty = false;
+                    bucksSubtotal += gift.amount;
+                    const div = document.createElement('div');
+                    div.className = 'bg-green-50 border border-green-200 rounded p-2 flex justify-between items-start gap-2';
+                    div.innerHTML = `
+                        <div class="text-xs">
+                            <div class="font-bold text-green-800">💵 GravityBucks Gift ($${gift.amount.toFixed(2)})</div>
+                            <div class="text-gray-700">To: ${gift.recipient}</div>
+                            ${gift.note ? `<div class="text-gray-500 italic">"${gift.note}"</div>` : ''}
+                        </div>
+                        <button type="button" onclick="removeBucksGift(${gift.id})" class="text-red-500 hover:text-red-700 font-bold text-xs px-1" title="Remove">&times;</button>
+                    `;
+                    cartItemsContainer.appendChild(div);
+                });
+
+                const totalSubtotal = swagSubtotal + bucksSubtotal;
+                let currentDiscount = swagSubtotal > 0 ? Math.min(swagSubtotal, discountValue) : 0;
+                const discountRow = document.getElementById('discountDisplay');
+                if (discountValue > 0) {
+                    discountRow.classList.remove('hidden');
+                    discountRow.classList.add('flex');
+                } else {
+                    discountRow.classList.add('hidden');
+                    discountRow.classList.remove('flex');
+                }
+
+                subtotalPriceElement.textContent = `$${totalSubtotal.toFixed(2)}`;
+                document.getElementById('discountAmount').textContent = `-$${currentDiscount.toFixed(2)}`;
+                totalPriceElement.textContent = `$${(totalSubtotal - currentDiscount).toFixed(2)}`;
+                if (empty) cartItemsContainer.innerHTML = '<p class="text-gray-400 text-center">Empty</p>';
+            }
+
+            document.getElementById('password-submit-btn').addEventListener('click', () => {
+                if (document.getElementById('password-input').value === ACCESS_PASSWORD) {
+                    document.getElementById('password-screen').classList.add('hidden');
+                    document.getElementById('mainContent').classList.remove('hidden');
+                } else { document.getElementById('password-error').classList.remove('hidden'); }
+            });
+
+            document.getElementById('applyPromo').addEventListener('click', () => {
+                if (document.getElementById('promoCode').value.toUpperCase() === 'GRAVITY10') {
+                    discountValue = 10;
+                    alert('Promo Applied!');
+                } else { 
+                    alert('Invalid Code'); 
+                    discountValue = 0; 
+                }
+                updateCart();
+            });
+
+            const handleCartClick = (e) => {
+                const btn = e.target.closest('.add-btn, .rem-btn');
+                if (!btn) return;
+                const id = btn.dataset.id;
+                const sizeSel = document.getElementById(`size-${id}`);
+                const size = sizeSel ? sizeSel.value : '';
+                const key = `${id}_${size}`;
+                if (btn.classList.contains('add-btn')) cart[key] = (cart[key] || 0) + 1;
+                else if (cart[key] > 0) cart[key]--;
+                
+                let q = 0;
+                for (let k in cart) if (k.startsWith(id + '_')) q += cart[k];
+                document.getElementById(`qty-${id}`).textContent = q;
+                updateCart();
+            };
+
+            swagList.addEventListener('click', handleCartClick);
+            addonList.addEventListener('click', handleCartClick);
+
+            orderForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                let hasMainItem = false;
+                let hasAddon = false;
+                let itemsList = [];
+
+                for (let key in cart) {
+                    if (cart[key] > 0) {
+                        const [id, size] = key.split('_');
+                        const item = inventory.find(i => i.id === id);
+                        if (addonIds.includes(id)) hasAddon = true;
+                        else hasMainItem = true;
+                        itemsList.push(`${cart[key]}x ${item.name}${size ? ' ('+size+')' : ''}`);
+                    }
+                }
+
+                bucksGifts.forEach(gift => {
+                    const notePart = gift.note ? ` - Note: "${gift.note}"` : '';
+                    itemsList.push(`1x GravityBucks Gift ($${gift.amount.toFixed(2)}) [For: ${gift.recipient}${notePart}]`);
+                });
+
+                if (hasAddon && !hasMainItem && bucksGifts.length === 0) {
+                    alert('Add-on items require a main item (Shirt, Sweatshirt, Large Notebook, Bottle, or Mug) to be in your cart.');
+                    return;
+                }
+                if (itemsList.length === 0) {
+                    alert('Cart is empty.');
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('entry.1520971529', document.getElementById('userName').value);
+                formData.append('entry.281140994', document.getElementById('userEmail').value);
+                formData.append('entry.963635525', document.getElementById('shippingAddress').value);
+                formData.append('entry.751079573', itemsList.join(', '));
+                formData.append('entry.1759210502', totalPriceElement.textContent);
+                
+                // DATA CAPTURE: Send recommendations to Google Forms
+                // REPLACE 'entry.YOUR_NEW_FIELD_ID' with your actual entry ID from Google Forms
+                formData.append('entry.YOUR_NEW_FIELD_ID', document.getElementById('userRecommendations').value);
+
+                try {
+                    await fetch(googleFormUrl, { method: 'POST', mode: 'no-cors', body: formData });
+                    document.getElementById('confirmationPage').classList.remove('hidden');
+                    let count = 5;
+                    const timer = setInterval(() => {
+                        count--;
+                        document.getElementById('countdown').textContent = count;
+                        if(count <= 0) { clearInterval(timer); location.reload(); }
+                    }, 1000);
+                } catch (err) {
+                    alert('Error sending order.');
+                }
+            });
+
+            renderSwagList();
+            updateCart();
+        });
+    </script>
+</body>
+</html>
